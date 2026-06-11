@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Razorpay Payment Page</title>
+</head>
+<body>
+    <div>
+        <h1>Pay with Razorpay</h1>
+        Amount: <input type="number" id="pay-amount" placeholder="50,000 rs"/>
+        <button id="rzp-button">Pay</button>
+    </div>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        document.querySelector('#rzp-button').onclick = async function() {
+            var amount = document.querySelector('#pay-amount').value;
+
+            const order = await fetch("/create-order", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ amount: amount })
+            }).then(res => res.json()).catch(err => console.log(err));
+
+
+
+            var options = {
+                key: "<%= key %>",
+                amount: order.amount,
+                currency: order.currency,
+                name: "Demo Store",
+                description: "Test transaction",
+                order_id: order.id,
+                handler: async function(response) {
+                    console.log(response)
+                    const verify = await fetch("/verify-payment", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify( response )
+                    });
+
+                    if(verify.ok) {
+                        const paymentId = response.razorpay_payment_id;
+                        window.location.href = `/payment-success?paymentId=${paymentId}`
+                    }else{
+                        alert('Payment verification failed !!');
+                    }
+                },
+                theme: {color: "#3399cc"}
+            }
+
+            const rzp1 = new Razorpay(options);
+            rzp1.open();
+        }
+    </script>
+</body>
+</html>
